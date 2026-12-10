@@ -18,8 +18,8 @@ def get_shift(line: str) -> tuple[int, int]:
     y_scaler = -1 if  y_string[0] == "-" else 1
 
     shift = (
-        x_scaler * int(x_string[1:]),
-        y_scaler * int(y_string[1:])
+        int(x_scaler * int(x_string[1:])),
+        int(y_scaler * int(y_string[1:]))
     )   
     return shift
 
@@ -42,9 +42,6 @@ def is_between(line: str) -> bool:
     else:
         return False
 
-def parse_line(line: str):
-    pass
-
 def get_coordinates(
     lines: list[str], 
     ids_to_line_idx: dict[str, int],
@@ -53,28 +50,46 @@ def get_coordinates(
 
     line = lines[ids_to_line_idx[id_val]]
 
-    # if coord, get x and y and ID
-
-    # if relative coord, get both IDs and shift
-
-    # if between get all three IDs
-
     if is_coord(line):
-        return get_coord(line)
+        coord = get_coord(line)
+        return coord
 
-    if is_relative_coord(line):
-        pass
-
-    if is_between(line):
+    elif is_between(line):
 
         splits = line.split(" and ")
         left_id = splits[0].split(" ")[-1]
         right_id = splits[1].split(" ")[-1]
 
+        l_coord = get_coordinates(
+            lines,
+            ids_to_line_idx,
+            left_id
+        )
+        r_coord = get_coordinates(
+            lines, 
+            ids_to_line_idx, 
+            right_id
+        )
+       
+        coord = (
+            int(min(l_coord[0], r_coord[0]) 
+            + abs(l_coord[0] - r_coord[0]) / 2),
+            int(min(l_coord[1], r_coord[1]) 
+            + abs(l_coord[1] - r_coord[1]) / 2)
+        )
+        return coord
         
-        print("left_right", left_id, right_id)
+    elif is_relative_coord(line):
+        
+        rel_id = line.split(" from ")[1]
+        rel_coord = get_coordinates(lines, ids_to_line_idx, rel_id)
+        shift = get_shift(line)
 
-    
+        coord = (
+            shift[0] + rel_coord[0],
+            shift[1] + rel_coord[1]
+        )
+        return coord
 
 
 def part1(lines: list[str]) -> tuple[int, int]:
@@ -82,29 +97,17 @@ def part1(lines: list[str]) -> tuple[int, int]:
     ids_to_line_idx: dict[str, int] = {}
 
     for i, line in enumerate(lines):
-        if "SHOVEL" in line:
-            start_idx = i
         id_val = line.split(" ")[0]
         ids_to_line_idx[id_val] = i
 
-    print(ids_to_line_idx)
-
-    print(get_shift(lines[1]))
-    print(get_coordinates(lines, ids_to_line_idx, "SHOVEL"))
+    final_coords = get_coordinates(lines, ids_to_line_idx, "SHOVEL")
     
-
-
-    
-
-    
-    
-
-    return None
+    return final_coords
 
 def main():
 
-    in_file = "input.txt"
     in_file = "test_input.txt"
+    in_file = "input.txt"
 
     with open(in_file, "r") as file:
         lines = [
