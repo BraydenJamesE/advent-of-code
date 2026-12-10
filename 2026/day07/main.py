@@ -1,4 +1,5 @@
 import re
+import matplotlib.pyplot as plt
 
 
 def get_coord(line: str) -> tuple[int, int]:
@@ -91,8 +92,60 @@ def get_coordinates(
         )
         return coord
 
+def get_all_line_ids(line: str) -> list[str]:
+    main_id = line.split(" ")[0]
 
-def part1(lines: list[str]) -> tuple[int, int]:
+    if is_coord(line):
+        return [main_id]
+    
+    elif is_between(line):
+        splits = line.split(" and ")
+        left_id = splits[0].split(" ")[-1]
+        right_id = splits[1].split(" ")[-1]
+        return [main_id, left_id, right_id]
+    
+    elif is_relative_coord(line):
+        rel_id = line.split(" from ")[1]
+        return [main_id, rel_id]  
+
+def get_valid_ids(lines: list[str]) -> list[str]:
+    ids_to_line_idx: dict[str, int] = {}
+    
+    for i, line in enumerate(lines):
+        id_val = line.split(" ")[0]
+        ids_to_line_idx[id_val] = i
+
+    valid_ids = set(ids_to_line_idx.keys()) 
+    return list(valid_ids)
+
+def remove_uneeded_information(lines: list[str]):
+    ids_to_line_idx: dict[str, int] = {}
+
+    for i, line in enumerate(lines):
+        id_val = line.split(" ")[0]
+        ids_to_line_idx[id_val] = i
+
+    valid_ids = set(ids_to_line_idx.keys())
+
+    valid_lines = []
+
+    for line in lines:
+        line_ids = get_all_line_ids(line)
+        is_valid = True
+
+        for line_id in line_ids:
+            if line_id not in valid_ids:
+                is_valid = False
+
+        if is_valid:
+            valid_lines.append(line)
+                
+    return valid_lines
+
+def part1(
+    lines: list[str], 
+    start_id: str = "SHOVEL"
+) -> tuple[int, int]:
 
     ids_to_line_idx: dict[str, int] = {}
 
@@ -100,8 +153,28 @@ def part1(lines: list[str]) -> tuple[int, int]:
         id_val = line.split(" ")[0]
         ids_to_line_idx[id_val] = i
 
-    final_coords = get_coordinates(lines, ids_to_line_idx, "SHOVEL")
+    final_coords = get_coordinates(lines, ids_to_line_idx, start_id)
     
+    return final_coords
+
+def part2(lines: list[str]) -> tuple[int, int]:
+    ids_to_line_idx: dict[str, int] = {}
+    
+    for i, line in enumerate(lines):
+        id_val = line.split(" ")[0]
+        ids_to_line_idx[id_val] = i
+
+    rel_id = "GQTPJ"
+    rel_coord = get_coordinates(lines, ids_to_line_idx, rel_id)
+
+    print(rel_coord)
+    assert False
+    shift = get_shift(lines[ids_to_line_idx[rel_id]])
+    final_coords = (
+        shift[0] + rel_coord[0],
+        shift[1] + rel_coord[1]
+    )
+
     return final_coords
 
 def main():
@@ -115,9 +188,13 @@ def main():
             for line in file.readlines()
         ]
 
-    coord = part1(lines)
+    lines = remove_uneeded_information(lines)
 
+    coord = part1(lines)
     print(f"Part one result: {coord}")
+
+    coord = part2(lines)
+    print(f"Part two result: {coord}")
 
 if __name__ == "__main__":
     main()
